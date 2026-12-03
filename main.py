@@ -1,5 +1,6 @@
 import sys
 import os
+import glob
 
 from lexer import tokenize, format_tokens
 from parser import parse, format_tree
@@ -75,11 +76,40 @@ def compile_file(path, report):
     return True
 
 
+# when no file is given, finds the .sl files next to main.py (and in tests/) and lets the user pick one
+def pick_source_file():
+    base = os.path.dirname(os.path.abspath(__file__))
+    found = sorted(glob.glob(os.path.join(base, "*.sl"))) + sorted(glob.glob(os.path.join(base, "tests", "*.sl")))
+    if not found:
+        return None
+    names = [os.path.relpath(f, base) for f in found]
+    if len(found) == 1:
+        print(f"No file given, compiling {names[0]}\n")
+        return found[0]
+    print("No file given. SmartLang files found:")
+    for i, name in enumerate(names, 1):
+        print(f"  {i}. {name}")
+    try:
+        choice = input(f"Enter a number to compile (1-{len(found)}, Enter = 1): ").strip()
+    except EOFError:
+        choice = ""
+    print()
+    if choice == "":
+        return found[0]
+    if choice.isdigit() and 1 <= int(choice) <= len(found):
+        return found[int(choice) - 1]
+    print(f"'{choice}' is not one of the listed numbers.")
+    sys.exit(1)
+
+
 def main():
-    if len(sys.argv) < 2:
-        print("Usage: python main.py <source_file.sl>")
-        sys.exit(1)
-    path = sys.argv[1]
+    if len(sys.argv) >= 2:
+        path = sys.argv[1]
+    else:
+        path = pick_source_file()
+        if path is None:
+            print("No .sl file found. Usage: python main.py <source_file.sl>")
+            sys.exit(1)
     if not os.path.isfile(path):
         print(f"Could not find the file '{path}'")
         sys.exit(1)
