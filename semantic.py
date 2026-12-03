@@ -158,7 +158,7 @@ class SemanticAnalyzer:
             if item.children:
                 value_type = self.expr_type(item.children[0])
                 if not self.assignable(node.dtype, value_type):
-                    self.error(item.line, f"cannot initialize {node.dtype} '{item.value}' with a {value_type} value{self.cast_hint(node.dtype, value_type)}")
+                    self.error(item.line, f"cannot initialize {node.dtype} '{item.value}' with {self.article(value_type)} value{self.cast_hint(node.dtype, value_type)}")
             elif node.is_const:
                 self.error(item.line, f"constant '{item.value}' must be given a value when declared")
             sym = Symbol(item.value, "constant" if node.is_const else "variable", node.dtype, item.line, node.is_const)
@@ -174,7 +174,7 @@ class SemanticAnalyzer:
         if sym.is_const:
             self.error(node.line, f"cannot assign to constant '{node.value}'")
         elif not self.assignable(sym.dtype, value_type):
-            self.error(node.line, f"cannot assign a {value_type} value to {sym.dtype} '{node.value}'{self.cast_hint(sym.dtype, value_type)}")
+            self.error(node.line, f"cannot assign {self.article(value_type)} value to {sym.dtype} '{node.value}'{self.cast_hint(sym.dtype, value_type)}")
 
     def visit_incdec(self, node):
         name = node.value[:-2]
@@ -223,6 +223,9 @@ class SemanticAnalyzer:
         if "error" in (target, source):
             return True
         return target == source or (target == "float" and source == "int")
+
+    def article(self, word):
+        return ("an " if word[0] in "aeiou" else "a ") + word
 
     def cast_hint(self, target, source):
         if (source, target) in ALLOWED_CASTS:
