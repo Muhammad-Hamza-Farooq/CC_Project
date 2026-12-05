@@ -102,13 +102,27 @@ def pick_source_file():
     sys.exit(1)
 
 
+# python main.py -i [file] opens the interactive shell instead of compiling straight away
+def open_shell(args):
+    from shell import Shell
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    shell = Shell()
+    if args:
+        shell.cmd_load(args[0])
+    shell.run()
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] in ("-i", "--shell"):
+        open_shell(sys.argv[2:])
+        return
     if len(sys.argv) >= 2:
         path = sys.argv[1]
     else:
         path = pick_source_file()
         if path is None:
-            print("No .sl file found. Usage: python main.py <source_file.sl>")
+            print("No .sl file found. Usage: python main.py <source_file.sl>   or   python main.py -i")
             sys.exit(1)
     if not os.path.isfile(path):
         print(f"Could not find the file '{path}'")

@@ -115,7 +115,7 @@ class Lexer:
         while self.peek().isalnum() or self.peek() == "_":
             self.advance()
         word = self.src[start:self.pos]
-        if self.peek() in "$@#?`~":
+        if self.peek() and self.peek() in "$@#?`~":
             while self.peek() and (self.peek().isalnum() or self.peek() in "_$@#?`~"):
                 self.advance()
             bad = self.src[start:self.pos]
@@ -138,7 +138,7 @@ class Lexer:
             while self.peek().isdigit():
                 self.advance()
         bad = False
-        while self.peek().isalnum() or self.peek() in "._":
+        while self.peek() and (self.peek().isalnum() or self.peek() in "._"):
             bad = True
             self.advance()
         text = self.src[start:self.pos]

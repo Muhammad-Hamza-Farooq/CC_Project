@@ -43,6 +43,10 @@ Our compiler has four phases:
 
 `main.py` connects them. It runs the phases in order, prints everything, saves a copy to `<file>_output.txt`, and stops after the first phase that finds errors.
 
+Two extra files sit on top of the compiler:
+- `shell.py`: an **interactive terminal interface** where you type code and watch every phase work, including each step the parser takes.
+- `test_compiler.py`: **39 automated tests** for every phase, the shell and `main.py`.
+
 Everything is plain Python 3 with **no external libraries**.
 
 ---
@@ -58,6 +62,44 @@ python main.py tests\valid_program.sl
 - `sample.sl` sits next to `main.py` on GitHub, so a fresh clone can just run `python main.py` and it compiles `sample.sl` with no menu. It uses every SmartLang feature (globals, const, recursion, else-if chain, both kinds of for loop, `++`/`--`, casts, `!`, `&&`/`||`, shadowing, a call used as a statement). Locally, with the `tests\` folder present, `sample.sl` is listed first, so pressing Enter compiles it.
 - The output is printed **and** saved next to the input as `<name>_output.txt`.
 - Exit code: `0` if compilation succeeded, `1` if there were errors.
+
+### The interactive shell
+
+```
+python shell.py
+```
+or `python main.py -i`. Both can take a file to open: `python shell.py sample.sl`.
+
+Lines you type are SmartLang code (the prompt shows the next line number). Lines that start with `:` are commands:
+
+| Command | What it shows |
+|---|---|
+| `:example [name]` | loads an example: `sample`, `loop`, `lexical`, `syntax`, `semantic` |
+| `:show` | the code with line numbers |
+| `:edit N <code>`, `:insert N <code>`, `:delete N` / `:delete N-M`, `:clear` | change the code |
+| `:load <file>`, `:save [file]` | read or write a `.sl` file |
+| `:run` | one status line per phase (OK / FAILED / skipped) plus the errors |
+| `:tokens` | phase 1: token table with line **and column** |
+| `:trace` | phase 2: **every parser step**: each grammar rule entered (`>`), each token matched (`=`), each rule left with the node it built (`<`), syntax errors (`!`), rules that failed (`x`) and panic mode recovery (`~`, showing exactly which tokens were skipped) |
+| `:trace brief` | the same, hiding the expression ladder (`orExpr ... unary`) so the statement structure is easier to read |
+| `:tree` | phase 2: the parse tree (partial if there were syntax errors) |
+| `:sem` | phase 3: every scope opened and closed, every declaration, every lookup (and which scope the name was found in), every operator type check, call check and return check |
+| `:symbols` | phase 3: the symbol tables |
+| `:tac` | phase 4: the three address code |
+| `:gen` | phase 4: **each source line next to the TAC generated from it** |
+| `:errors` | all errors |
+| `:step` | walks through every phase, one screen at a time, waiting for Enter |
+| `:help`, `:quit` | |
+
+Long output is shown a screen at a time (Enter for more, `q` to stop). Colours are used in a real terminal and switched off automatically when output is redirected (or when `NO_COLOR` is set).
+
+### Running the automated tests
+
+```
+python -m unittest test_compiler -v
+```
+
+All 39 tests should pass. They cover each phase separately, the interactive shell, and `main.py` run as a real program.
 
 A `.sl` file is just a text file containing a SmartLang program. The extension is a convention; the compiler will read any text file.
 
@@ -357,7 +399,38 @@ int main() {
 | `class Report` | `show()` prints a line **and** remembers it; `heading()`, `errors()`, `save()` |
 | `compile_file(path, report)` | runs the phases in order and stops at the first phase with errors |
 | `pick_source_file()` | when no file is given, finds `.sl` files next to `main.py` and in `tests\`, and asks which one to compile |
+| `open_shell(args)` | `python main.py -i [file]` opens the interactive shell instead |
 | `main()` | reads arguments, sets UTF-8 output, compiles, saves `<name>_output.txt`, and sets the exit code |
+
+### 5.6 `shell.py`: the Interactive Shell
+
+The shell does **not** contain a second copy of the compiler. It reuses the real classes and **subclasses** them to record what they do, so the trace you see is the real compiler working:
+
+| Name | What it does |
+|---|---|
+| `TracingParser(Parser)` | overrides `advance()` to log each matched token and `synchronize()` to log what panic mode skipped. Copies syntax errors into the trace as they happen |
+| `make_traced(method, rule)` | wraps each grammar-rule method (`for_stmt`, `add_expr`, ...) so entering, leaving (with the node built) and failing are logged with the current depth. Applied to every rule in `RULE_NAMES` |
+| `TracingAnalyzer(SemanticAnalyzer)` | overrides `open_scope`, `close_scope`, `declare`, `find_variable`, `binary_type`, `check_call`, `check_condition`, `visit_return` and `error` to write a note, then calls the real method |
+| `OriginList` / `TracingGenerator(TACGenerator)` | the code list remembers which source line was being translated when each instruction was added. That's what powers `:gen` |
+| `Compilation` | runs the four phases with the tracing classes, following the same stop-at-first-failing-phase rule as `main.py`, and keeps every result |
+| `Shell` | the editor loop: `handle()` treats `:`-lines as commands and everything else as code. Each `cmd_*` method is one command. The result is cached until the code changes |
+
+**Why subclass instead of adding print statements to the parser?** The compiler files stay clean and unchanged, and the trace is guaranteed to show what the real parser does. A test (`test_compilation_matches_plain_pipeline`) checks that the traced pipeline produces exactly the same TAC as the plain one.
+
+### 5.7 `test_compiler.py`: the Tests
+
+Plain `unittest`, no libraries. 39 tests in six groups:
+
+| Group | Examples of what is checked |
+|---|---|
+| `LexerTests` | token classes, longest match (`<=`, `&&`, `++`), keywords need the whole word, comments skipped, a word or number at the very end of the file, eight kinds of bad lexeme with the right line numbers |
+| `ParserTests` | precedence and left associativity in the tree, else-if nesting, cast vs bracket, recovery finds every error, `while` reported once, braces required, no chained comparisons |
+| `SemanticTests` | every required check one at a time (13 cases), function checks (missing return path, argument count and type, return type), recursion and calling later functions, missing `main`, shadowing |
+| `CodegenTests` | expression order, for loop layout, short-circuit `&&` / `\|\|` / `!`, `(float)` widening and casts, `param` / `call` |
+| `ShellTests` | typing code and `:run`, editing commands, the parser trace and its brief mode, recovery in the trace, semantic steps, `:gen`, blocked phases after errors, `:step`, load/save/examples, unknown commands, end of input |
+| `MainScriptTests` | runs `main.py` as a real program: compiles `sample.sl`, `-i` opens the shell, a missing file gives exit code 1 |
+
+The tests found one real bug while we were writing them: when the last thing in a file was a number with no newline after it (e.g. `int x = 5`), the lexer crashed. The cause was that Python treats the empty string as part of every string (`"" in "._"` is `True`), so at end of file the loop kept going past the last character. It's fixed by checking that there is a character first, and a test now covers it.
 
 ---
 
@@ -992,6 +1065,18 @@ Optimization (constant folding like `t1 = 3 * 4` becoming `12`, dead code remova
 **Q68. What does each member's work cover?**
 Decide this as a team before the viva so you all say the same thing. A natural split: one person on the lexer + `main.py`, one on the parser and grammar, one on semantic analysis + TAC, with the report shared. Everyone should still be able to explain the whole pipeline.
 
+**Q69. How does the shell show the parser's steps without changing the parser?**
+`TracingParser` is a subclass of `Parser`. Every grammar-rule method is wrapped by `make_traced`, which logs "enter rule", calls the original method, then logs "exit rule => node" (or "fail" if it raised `ParseError`). `advance()` is overridden to log each token matched, and `synchronize()` to log what panic mode skipped. Because it is the same parser code underneath, the trace is exactly what the real parser does.
+
+**Q70. In the trace, why do you see `orExpr`, `andExpr` ... `unary` even for a single number?**
+That's recursive descent with precedence layers: to parse any expression, the parser has to go down through every level until `primary` finds the number. `:trace brief` hides those levels.
+
+**Q71. How did you test the project?**
+Two ways. Five `.sl` programs exercise every feature and every kind of error from start to finish. On top of that, `test_compiler.py` has 39 unit tests for each phase, the shell, and `main.py`. Run them with `python -m unittest test_compiler -v`. The tests found a real end-of-file bug in the lexer, which we fixed.
+
+**Q72. What does `:gen` show and how does it work?**
+Each source line followed by the TAC instructions generated from it. `TracingGenerator` keeps a stack of the line numbers of the statements being translated, and its code list (`OriginList`) records the top of that stack every time an instruction is added.
+
 ---
 
 ## 15. Live demo plan
@@ -1000,7 +1085,7 @@ Decide this as a team before the viva so you all say the same thing. A natural s
 2. `lexical_errors.sl`: nine errors, each with its line.
 3. `syntax_errors.sl`: seven errors in one run, which shows the recovery working.
 4. `semantic_errors.sl`: fifteen errors covering every required check.
-5. If the examiner wants to type their own code: create `demo.sl`, write it, and run `python main.py demo.sl`.
+5. If the examiner wants to type their own code, open the shell (`python shell.py`), type it, and use `:run`. Then `:trace brief` shows how the parser read it, `:sem` shows the scopes and type checks, and `:gen` shows each line's TAC. Use `:edit N <code>` to introduce a mistake and `:run` again to show the error. `:step` walks through everything screen by screen.
 
 Good mini programs to type live:
 
@@ -1034,4 +1119,5 @@ int main() {
 - **Types:** int→float allowed implicitly, float→int needs a cast, conditions must be bool, `%` ints only, char comparison only
 - **Returns:** every path must return; if without else and for loops don't count
 - **TAC:** temps `tN`, labels `LN`, short-circuit jumping code, `(float)` widening, `param`/`call`/`return`
-- **Tests:** 2 valid, 9 lexical, 7 syntax, 15 semantic errors, all correct
+- **Tests:** 2 valid, 9 lexical, 7 syntax, 15 semantic errors, all correct; 39 unit tests passing (`python -m unittest test_compiler -v`)
+- **Shell:** `python shell.py`, then `:example`, `:run`, `:trace brief`, `:sem`, `:gen`, `:step`. Built by subclassing the real compiler classes
