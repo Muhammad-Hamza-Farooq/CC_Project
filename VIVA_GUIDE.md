@@ -55,12 +55,13 @@ python main.py tests\valid_program.sl
 
 - With a file name, it compiles that file.
 - With no file name (`python main.py`), it finds the `.sl` files next to `main.py` and in `tests\`, lists them, and asks which one to compile (pressing Enter picks number 1). If there is only one, it compiles it straight away. If there are none, it prints the usage line.
+- `sample.sl` sits next to `main.py` on GitHub, so a fresh clone can just run `python main.py` and it compiles `sample.sl` with no menu. It uses every SmartLang feature (globals, const, recursion, else-if chain, both kinds of for loop, `++`/`--`, casts, `!`, `&&`/`||`, shadowing, a call used as a statement). Locally, with the `tests\` folder present, `sample.sl` is listed first, so pressing Enter compiles it.
 - The output is printed **and** saved next to the input as `<name>_output.txt`.
 - Exit code: `0` if compilation succeeded, `1` if there were errors.
 
 A `.sl` file is just a text file containing a SmartLang program. The extension is a convention; the compiler will read any text file.
 
-Our test files (kept locally in `tests\`, not on GitHub):
+Our extra test files (kept locally in `tests\`, not on GitHub):
 
 | File | What it shows |
 |---|---|
@@ -995,7 +996,7 @@ Decide this as a team before the viva so you all say the same thing. A natural s
 
 ## 15. Live demo plan
 
-1. `python main.py`, pick `valid_program.sl`. Walk through the tokens, the tree, the symbol tables (point out the `total_2` shadowing) and the TAC (for loop and else-if chain).
+1. `python main.py`, press Enter to compile `sample.sl` (or pick `valid_program.sl`). Walk through the tokens, the tree, the symbol tables (point out the `total_2` shadowing) and the TAC (for loop and else-if chain).
 2. `lexical_errors.sl`: nine errors, each with its line.
 3. `syntax_errors.sl`: seven errors in one run, which shows the recovery working.
 4. `semantic_errors.sl`: fifteen errors covering every required check.
