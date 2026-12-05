@@ -113,17 +113,35 @@ def open_shell(args):
     shell.run()
 
 
+# python main.py with no arguments starts the web workbench on localhost
+def open_workbench(args):
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui"))
+    import server
+    port = 8765
+    if "--port" in args:
+        spot = args.index("--port")
+        if spot + 1 >= len(args) or not args[spot + 1].isdigit():
+            print("Usage: python main.py --port <number>")
+            sys.exit(1)
+        port = int(args[spot + 1])
+    server.run(port, open_browser="--no-browser" not in args)
+
+
 def main():
-    if len(sys.argv) >= 2 and sys.argv[1] in ("-i", "--shell"):
-        open_shell(sys.argv[2:])
+    args = sys.argv[1:]
+    if args and args[0] in ("-i", "--shell"):
+        open_shell(args[1:])
         return
-    if len(sys.argv) >= 2:
-        path = sys.argv[1]
-    else:
+    if not args or args[0] in ("--web", "--port", "--no-browser"):
+        open_workbench(args)
+        return
+    if args[0] == "--cli":
         path = pick_source_file()
         if path is None:
-            print("No .sl file found. Usage: python main.py <source_file.sl>   or   python main.py -i")
+            print("No .sl file found. Usage: python main.py <source_file.sl>")
             sys.exit(1)
+    else:
+        path = args[0]
     if not os.path.isfile(path):
         print(f"Could not find the file '{path}'")
         sys.exit(1)

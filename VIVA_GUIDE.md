@@ -2,7 +2,7 @@
 
 This is our own study guide for the viva. It explains what we built, how every part works, why we made each design choice, and the questions we expect to be asked (with answers). If you understand everything in here, you can defend any line of the project.
 
-**Team:** Muhammad Hamza Farooq (BSCS23057), Muhammad Adil (BSCS23199), Tabish Ali
+**Team:** Muhammad Hamza Farooq (BSCS23057), Muhammad Adil (BSCS23199), Tabish Ali (BSCS22090)
 **Course:** CS426 Compiler Construction, Instructor: M. Imran Shafi
 
 ---
@@ -43,9 +43,10 @@ Our compiler has four phases:
 
 `main.py` connects them. It runs the phases in order, prints everything, saves a copy to `<file>_output.txt`, and stops after the first phase that finds errors.
 
-Two extra files sit on top of the compiler:
+Three extra parts sit on top of the compiler:
+- `ui/`: the **SmartLang Workbench**, a web page that runs on localhost. `python main.py` starts it.
 - `shell.py`: an **interactive terminal interface** where you type code and watch every phase work, including each step the parser takes.
-- `test_compiler.py`: **39 automated tests** for every phase, the shell and `main.py`.
+- `test_compiler.py` and `ui/test_ui.py`: **53 automated tests** (39 + 14) for every phase, the shell, the workbench and `main.py`.
 
 Everything is plain Python 3 with **no external libraries**.
 
@@ -53,15 +54,39 @@ Everything is plain Python 3 with **no external libraries**.
 
 ## 2. How to run it
 
-```
-python main.py tests\valid_program.sl
-```
+| Command | What happens |
+|---|---|
+| `python main.py` | starts the **web workbench** on `http://127.0.0.1:8765/` and opens it in the browser |
+| `python main.py sample.sl` | compiles that file in the terminal (the normal command line compiler) |
+| `python main.py --cli` | finds the `.sl` files next to `main.py` and in `tests\`, lists them and asks which one to compile |
+| `python main.py -i` | opens the interactive terminal shell |
+| `python main.py --port 9000 --no-browser` | workbench on another port, without opening the browser |
 
-- With a file name, it compiles that file.
-- With no file name (`python main.py`), it finds the `.sl` files next to `main.py` and in `tests\`, lists them, and asks which one to compile (pressing Enter picks number 1). If there is only one, it compiles it straight away. If there are none, it prints the usage line.
-- `sample.sl` sits next to `main.py` on GitHub, so a fresh clone can just run `python main.py` and it compiles `sample.sl` with no menu. It uses every SmartLang feature (globals, const, recursion, else-if chain, both kinds of for loop, `++`/`--`, casts, `!`, `&&`/`||`, shadowing, a call used as a statement). Locally, with the `tests\` folder present, `sample.sl` is listed first, so pressing Enter compiles it.
+- `sample.sl` sits next to `main.py` on GitHub, so a fresh clone can run `python main.py sample.sl` straight away. It uses every SmartLang feature (globals, const, recursion, else-if chain, both kinds of for loop, `++`/`--`, casts, `!`, `&&`/`||`, shadowing, a call used as a statement).
 - The output is printed **and** saved next to the input as `<name>_output.txt`.
 - Exit code: `0` if compilation succeeded, `1` if there were errors.
+
+### The web workbench
+
+`python main.py` starts a small web server that only listens on this computer (127.0.0.1) and opens the **SmartLang Workbench** in the browser. Press Ctrl+C in the terminal to stop it. No internet and no extra libraries are needed.
+
+The page has three areas:
+- **Left sidebar:** the four phases as a timeline (green = passed, red = failed, dashed = skipped) and the list of views.
+- **Editor (top):** type code or pick an example. Errors are marked in the gutter and on the line. **Compile** (Ctrl+Enter) runs the compiler, or turn on **Live** to compile while typing.
+- **Output (bottom):** the selected view.
+
+| View | What it shows |
+|---|---|
+| Summary | how far the program got, with numbers for every phase |
+| Tokens | the token table, searchable and filterable by type; click a row to highlight the lexeme in the editor |
+| Parser steps | a **replay of the recursive descent parser**: play/pause or step with the arrow keys; shows the rule stack, the lookahead token (also highlighted in the editor) and the trace |
+| Parse tree | drawn as a diagram (sideways or top-down) or as text; drag, zoom, click a node to find its line, download as SVG |
+| Symbols & types | every scope, declaration, lookup and type check in order, and the symbol tables |
+| TAC listing | the three address code, or **source line ↔ TAC** side by side |
+| Problems | all errors grouped by phase; click one to jump to the line |
+| Terminal output | exactly what `python main.py file.sl` would print |
+
+Shortcuts: Alt+1 to Alt+8 switch views, Ctrl+O / Ctrl+S open and save a `.sl` file, `?` lists all shortcuts. There is a light and a dark theme.
 
 ### The interactive shell
 
@@ -97,9 +122,10 @@ Long output is shown a screen at a time (Enter for more, `q` to stop). Colours a
 
 ```
 python -m unittest test_compiler -v
+python ui/test_ui.py
 ```
 
-All 39 tests should pass. They cover each phase separately, the interactive shell, and `main.py` run as a real program.
+All 53 tests should pass (39 + 14). They cover each phase separately, the interactive shell, the workbench server, and `main.py` run as a real program.
 
 A `.sl` file is just a text file containing a SmartLang program. The extension is a convention; the compiler will read any text file.
 
@@ -398,8 +424,9 @@ int main() {
 |---|---|
 | `class Report` | `show()` prints a line **and** remembers it; `heading()`, `errors()`, `save()` |
 | `compile_file(path, report)` | runs the phases in order and stops at the first phase with errors |
-| `pick_source_file()` | when no file is given, finds `.sl` files next to `main.py` and in `tests\`, and asks which one to compile |
+| `pick_source_file()` | for `--cli`: finds `.sl` files next to `main.py` and in `tests\`, and asks which one to compile |
 | `open_shell(args)` | `python main.py -i [file]` opens the interactive shell instead |
+| `open_workbench(args)` | `python main.py` with no file: starts `ui/server.py` on localhost (reads `--port` and `--no-browser`) |
 | `main()` | reads arguments, sets UTF-8 output, compiles, saves `<name>_output.txt`, and sets the exit code |
 
 ### 5.6 `shell.py`: the Interactive Shell
@@ -430,7 +457,20 @@ Plain `unittest`, no libraries. 39 tests in six groups:
 | `ShellTests` | typing code and `:run`, editing commands, the parser trace and its brief mode, recovery in the trace, semantic steps, `:gen`, blocked phases after errors, `:step`, load/save/examples, unknown commands, end of input |
 | `MainScriptTests` | runs `main.py` as a real program: compiles `sample.sl`, `-i` opens the shell, a missing file gives exit code 1 |
 
+`ui/test_ui.py` adds 14 more: the bridge returns the same results as the compiler for valid, lexical, syntax and semantic examples, parser steps point at the right token, every TAC line points back to a real source line, the HTTP server answers and rejects bad requests, and `python main.py` really starts the server on localhost.
+
 The tests found one real bug while we were writing them: when the last thing in a file was a number with no newline after it (e.g. `int x = 5`), the lexer crashed. The cause was that Python treats the empty string as part of every string (`"" in "._"` is `True`), so at end of file the loop kept going past the last character. It's fixed by checking that there is a character first, and a test now covers it.
+
+### 5.8 `ui/`: the Web Workbench
+
+| File | What it does |
+|---|---|
+| `server.py` | a tiny web server from Python's standard library. Serves the page and answers `GET /api/health`, `GET /api/samples` and `POST /api/compile`. Only listens on 127.0.0.1 and tries the next port if 8765 is busy |
+| `bridge.py` | runs the **real** compiler (the same tracing classes the shell uses) and turns every result into plain JSON: tokens, parser steps with token positions, tree, scopes, semantic steps, TAC with source lines, errors and the console text |
+| `index.html`, `style.css`, `app.js` | the page itself, plain HTML/CSS/JavaScript with no frameworks. The editor is a textarea with a highlighted layer behind it |
+| `test_ui.py` | the 14 workbench tests |
+
+**Important for the viva:** the web page does not contain a second compiler. Every result comes from `lexer.py`, `parser.py`, `semantic.py` and `codegen.py`, so the web page, the shell and the command line always agree. If the page is opened without the server (for example on GitHub Pages), it can load Python into the browser with Pyodide and run the same `.py` files there.
 
 ---
 
@@ -1072,20 +1112,30 @@ Decide this as a team before the viva so you all say the same thing. A natural s
 That's recursive descent with precedence layers: to parse any expression, the parser has to go down through every level until `primary` finds the number. `:trace brief` hides those levels.
 
 **Q71. How did you test the project?**
-Two ways. Five `.sl` programs exercise every feature and every kind of error from start to finish. On top of that, `test_compiler.py` has 39 unit tests for each phase, the shell, and `main.py`. Run them with `python -m unittest test_compiler -v`. The tests found a real end-of-file bug in the lexer, which we fixed.
+Two ways. Five `.sl` programs exercise every feature and every kind of error from start to finish. On top of that, `test_compiler.py` and `ui/test_ui.py` have 53 unit tests for each phase, the shell, the workbench and `main.py`. Run them with `python -m unittest test_compiler -v` and `python ui/test_ui.py`. The tests found a real end-of-file bug in the lexer, which we fixed.
 
 **Q72. What does `:gen` show and how does it work?**
 Each source line followed by the TAC instructions generated from it. `TracingGenerator` keeps a stack of the line numbers of the statements being translated, and its code list (`OriginList`) records the top of that stack every time an instruction is added.
+
+**Q73. Does the web workbench have its own compiler in JavaScript?**
+No. The page only draws results. `python main.py` starts `ui/server.py`, the page sends the code to `POST /api/compile`, and `ui/bridge.py` runs our real Python phases and sends back JSON. So the page, the shell and the command line can never disagree.
+
+**Q74. How does the parser replay know which token the parser is looking at?**
+`bridge.py` subclasses the shell's `TracingParser` and stores the parser's position (`self.pos`) next to every logged step. For a match the token is the one just consumed, for every other step it is the current lookahead. The page highlights that token in the editor and in the input strip.
+
+**Q75. Is it safe to run the server?**
+It only listens on 127.0.0.1, so other computers cannot reach it. It accepts at most 512 KB per request, rejects anything that is not JSON with a `source` string, and never runs the SmartLang program, it only compiles it.
 
 ---
 
 ## 15. Live demo plan
 
-1. `python main.py`, press Enter to compile `sample.sl` (or pick `valid_program.sl`). Walk through the tokens, the tree, the symbol tables (point out the `total_2` shadowing) and the TAC (for loop and else-if chain).
-2. `lexical_errors.sl`: nine errors, each with its line.
-3. `syntax_errors.sl`: seven errors in one run, which shows the recovery working.
-4. `semantic_errors.sl`: fifteen errors covering every required check.
-5. If the examiner wants to type their own code, open the shell (`python shell.py`), type it, and use `:run`. Then `:trace brief` shows how the parser read it, `:sem` shows the scopes and type checks, and `:gen` shows each line's TAC. Use `:edit N <code>` to introduce a mistake and `:run` again to show the error. `:step` walks through everything screen by screen.
+1. `python main.py` opens the workbench with `sample.sl`. Show the Summary, then press **Parser steps** and play the replay, then the **Parse tree**, **Symbols & types** and **TAC listing** (switch to Source ↔ TAC). Pick `example: semantic` to show the errors in the editor and in Problems.
+2. In the terminal, `python main.py tests\valid_program.sl` shows the same results as plain text (point out the `total_2` shadowing, the for loop and the else-if chain).
+3. `lexical_errors.sl`: nine errors, each with its line.
+4. `syntax_errors.sl`: seven errors in one run, which shows the recovery working.
+5. `semantic_errors.sl`: fifteen errors covering every required check.
+6. If the examiner wants to type their own code, open the shell (`python shell.py`), type it, and use `:run`. Then `:trace brief` shows how the parser read it, `:sem` shows the scopes and type checks, and `:gen` shows each line's TAC. Use `:edit N <code>` to introduce a mistake and `:run` again to show the error. `:step` walks through everything screen by screen.
 
 Good mini programs to type live:
 
@@ -1119,5 +1169,6 @@ int main() {
 - **Types:** int→float allowed implicitly, float→int needs a cast, conditions must be bool, `%` ints only, char comparison only
 - **Returns:** every path must return; if without else and for loops don't count
 - **TAC:** temps `tN`, labels `LN`, short-circuit jumping code, `(float)` widening, `param`/`call`/`return`
-- **Tests:** 2 valid, 9 lexical, 7 syntax, 15 semantic errors, all correct; 39 unit tests passing (`python -m unittest test_compiler -v`)
+- **Tests:** 2 valid, 9 lexical, 7 syntax, 15 semantic errors, all correct; 53 unit tests passing (`python -m unittest test_compiler -v` and `python ui/test_ui.py`)
+- **Workbench:** `python main.py` → http://127.0.0.1:8765/, reuses the real compiler through `ui/bridge.py`
 - **Shell:** `python shell.py`, then `:example`, `:run`, `:trace brief`, `:sem`, `:gen`, `:step`. Built by subclassing the real compiler classes

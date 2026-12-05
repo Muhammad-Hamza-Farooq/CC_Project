@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmartLang Workbench</title>
+  <meta name="description" content="Write SmartLang code and watch the lexer, parser, semantic analyzer and three address code generator work.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6b63'/%3E%3Cpath d='M9 11l-4 5 4 5M23 11l4 5-4 5M18 8l-4 16' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="rail" aria-label="SmartLang workbench">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="4"/><path d="M8 10h7M8 16h11M8 22h6M21 20l3 2-3 2"/></svg>
+      <div class="brand-text">
+        <span class="brand-name">SmartLang</span>
+        <span class="brand-sub">compiler workbench</span>
+      </div>
+    </div>
+
+    <section class="rail-section">
+      <h2 class="rail-label">Phases</h2>
+      <ol class="pipeline" aria-label="Compiler phases">
+        <li><button class="stage" data-phase="lexical" data-tab="tokens" type="button">
+          <span class="stage-num">1</span>
+          <span class="stage-body"><span class="stage-name">Lexical analysis</span><span class="stage-status">not run</span></span>
+          <span class="stage-file">lexer.py</span>
+        </button></li>
+        <li><button class="stage" data-phase="syntax" data-tab="parser" type="button">
+          <span class="stage-num">2</span>
+          <span class="stage-body"><span class="stage-name">Syntax analysis</span><span class="stage-status">not run</span></span>
+          <span class="stage-file">parser.py</span>
+        </button></li>
+        <li><button class="stage" data-phase="semantic" data-tab="semantic" type="button">
+          <span class="stage-num">3</span>
+          <span class="stage-body"><span class="stage-name">Semantic analysis</span><span class="stage-status">not run</span></span>
+          <span class="stage-file">semantic.py</span>
+        </button></li>
+        <li><button class="stage" data-phase="tac" data-tab="tac" type="button">
+          <span class="stage-num">4</span>
+          <span class="stage-body"><span class="stage-name">Intermediate code</span><span class="stage-status">not run</span></span>
+          <span class="stage-file">codegen.py</span>
+        </button></li>
+      </ol>
+    </section>
+
+    <section class="rail-section grow">
+      <h2 class="rail-label">Views</h2>
+      <nav class="tabs" role="tablist" id="tabs" aria-orientation="vertical">
+        <button role="tab" data-tab="overview" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="tab-name">Summary</span><kbd>1</kbd></button>
+        <button role="tab" data-tab="tokens"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h4v10H5zM15 7h4v10h-4z"/></svg><span class="tab-name">Tokens</span><span class="count" data-count="tokens"></span><kbd>2</kbd></button>
+        <button role="tab" data-tab="parser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v16M6 8h8M6 14h12M14 8v0M18 14v0"/></svg><span class="tab-name">Parser steps</span><span class="count" data-count="steps"></span><kbd>3</kbd></button>
+        <button role="tab" data-tab="tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v5M12 9l-6 6M12 9l6 6M6 15v5M18 15v5"/></svg><span class="tab-name">Parse tree</span><kbd>4</kbd></button>
+        <button role="tab" data-tab="semantic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16M10 10v8"/></svg><span class="tab-name">Symbols & types</span><kbd>5</kbd></button>
+        <button role="tab" data-tab="tac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h10M5 18h12"/></svg><span class="tab-name">TAC listing</span><span class="count" data-count="tac"></span><kbd>6</kbd></button>
+        <button role="tab" data-tab="errors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span class="tab-name">Problems</span><span class="count bad" data-count="errors"></span><kbd>7</kbd></button>
+        <button role="tab" data-tab="console"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 10l3 2-3 2M13 15h3"/></svg><span class="tab-name">Terminal output</span><kbd>8</kbd></button>
+      </nav>
+    </section>
+
+    <footer class="rail-foot">
+      <div class="status-line"><span class="status-pill" id="statusPill">ready</span><span id="modeLabel">connecting…</span></div>
+      <p id="statusText">Write some code or pick an example, then press Run.</p>
+      <div class="rail-actions">
+        <button class="icon-btn" id="themeBtn" type="button" title="Switch light / dark theme" aria-label="Switch theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        </button>
+        <button class="icon-btn" id="helpBtn" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>
+        </button>
+      </div>
+    </footer>
+  </aside>
+
+  <main class="workspace" id="workspace">
+    <section class="pane editor-pane" aria-label="Source code">
+      <div class="toolbar">
+        <span class="file-name" id="fileName">program.sl</span>
+        <label class="select-wrap" title="Load an example program">
+          <span class="sr-only">Example program</span>
+          <select id="sampleSelect"><option value="">Examples…</option></select>
+        </label>
+        <button class="btn ghost" id="openBtn" type="button" title="Open a .sl file (Ctrl+O)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M12 4v12m0-12l-4 4m4-4l4 4"/></svg><span>Open</span>
+        </button>
+        <button class="btn ghost" id="saveBtn" type="button" title="Download the code as a .sl file (Ctrl+S)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M12 16V4m0 12l-4-4m4 4l4-4"/></svg><span>Save</span>
+        </button>
+        <input type="file" id="fileInput" accept=".sl,.txt" hidden>
+        <span class="toolbar-gap"></span>
+        <span class="cursor-pos" id="cursorPos">Ln 1, Col 1</span>
+        <label class="toggle" title="Compile automatically while you type">
+          <input type="checkbox" id="autoRun"><span class="toggle-track"><span class="toggle-thumb"></span></span><span>Live</span>
+        </label>
+        <button class="btn primary" id="runBtn" type="button" title="Compile (Ctrl+Enter)">
+          <svg class="run-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>
+          <span class="spinner" aria-hidden="true"></span>
+          <span>Compile</span><kbd>Ctrl ↵</kbd>
+        </button>
+      </div>
+
+      <div class="editor" id="editor">
+        <div class="gutter" id="gutter" aria-hidden="true"><div class="gutter-inner" id="gutterInner"></div></div>
+        <div class="code-area">
+          <div class="layers" id="layers" aria-hidden="true">
+            <div class="line-layer" id="lineLayer"></div>
+            <pre class="mark-layer" id="markLayer"></pre>
+            <pre class="hl-layer" id="hlLayer"></pre>
+          </div>
+          <textarea id="code" autocorrect="off" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
+                    aria-label="SmartLang source code" placeholder="Type SmartLang code here, pick an example, or drop a .sl file…"></textarea>
+        </div>
+        <div class="drop-hint" id="dropHint"><span>Drop a .sl file to open it</span></div>
+      </div>
+    </section>
+
+    <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize editor and output" tabindex="0"></div>
+
+    <section class="pane output-pane" aria-label="Compiler output">
+      <header class="view-head">
+        <h1 id="viewTitle">Summary</h1>
+        <p id="viewSub">How far the program got through the four phases.</p>
+      </header>
+  <div class="panels">
+        <div class="panel active" role="tabpanel" data-panel="overview" id="overviewPanel"></div>
+
+        <div class="panel" role="tabpanel" data-panel="tokens">
+          <div class="panel-bar">
+            <input type="search" id="tokenSearch" placeholder="Search lexemes…" aria-label="Search tokens">
+            <div class="chips" id="tokenChips"></div>
+          </div>
+          <div class="panel-body" id="tokensBody"></div>
+        </div>
+
+        <div class="panel" role="tabpanel" data-panel="parser">
+          <div class="player" id="player">
+            <div class="player-controls">
+              <button class="icon-btn" data-step="first" title="First step (Home)" aria-label="First step"><svg viewBox="0 0 24 24"><path d="M6 5v14M18 5l-9 7 9 7z"/></svg></button>
+              <button class="icon-btn" data-step="prev" title="Previous step (←)" aria-label="Previous step"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button class="icon-btn play" id="playBtn" title="Play / pause (Space)" aria-label="Play"><svg viewBox="0 0 24 24" class="i-play"><path d="M7 5l12 7-12 7z"/></svg><svg viewBox="0 0 24 24" class="i-pause"><path d="M8 5v14M16 5v14"/></svg></button>
+              <button class="icon-btn" data-step="next" title="Next step (→)" aria-label="Next step"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+              <button class="icon-btn" data-step="last" title="Last step (End)" aria-label="Last step"><svg viewBox="0 0 24 24"><path d="M18 5v14M6 5l9 7-9 7z"/></svg></button>
+              <input type="range" id="stepSlider" min="0" max="0" value="0" aria-label="Parser step">
+              <span class="step-count" id="stepCount">0 / 0</span>
+            </div>
+            <div class="player-options">
+              <label class="mini">Speed
+                <select id="speedSelect">
+                  <option value="2">slow</option><option value="6" selected>normal</option>
+                  <option value="18">fast</option><option value="60">very fast</option>
+                </select>
+              </label>
+              <label class="check"><input type="checkbox" id="briefTrace" checked> Hide expression ladder</label>
+              <button class="btn ghost small" data-jump="error" type="button">Next error</button>
+            </div>
+          </div>
+          <div class="parser-view" id="parserView">
+            <div class="now" id="stepNow"></div>
+            <div class="stack-wrap"><span class="label">Rule stack</span><div class="rule-stack" id="ruleStack"></div></div>
+            <div class="stack-wrap"><span class="label">Input</span><div class="token-strip" id="tokenStrip"></div></div>
+            <div class="step-log" id="stepLog" tabindex="0" aria-label="Parser steps"></div>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" data-panel="tree">
+          <div class="panel-bar">
+            <div class="seg" role="group" aria-label="Tree view">
+              <button class="on" data-treeview="right">Sideways</button><button data-treeview="down">Top-down</button><button data-treeview="text">Text</button>
+            </div>
+            <span class="toolbar-gap"></span>
+            <button class="icon-btn" id="zoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+            <span class="zoom-label" id="zoomLabel">100%</span>
+            <button class="icon-btn" id="zoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button class="btn ghost small" id="zoomFit" type="button">Fit</button>
+            <button class="btn ghost small" id="treeDownload" type="button">Download SVG</button>
+          </div>
+          <div class="panel-body tree-body" id="treeBody"></div>
+        </div>
+
+        <div class="panel" role="tabpanel" data-panel="semantic">
+          <div class="panel-bar">
+            <div class="seg" role="group" aria-label="Semantic view">
+              <button class="on" data-semview="steps">Analysis steps</button><button data-semview="tables">Symbol tables</button>
+            </div>
+            <div class="chips" id="semChips"></div>
+          </div>
+          <div class="panel-body" id="semanticBody"></div>
+        </div>
+
+        <div class="panel" role="tabpanel" data-panel="tac">
+          <div class="panel-bar">
+            <div class="seg" role="group" aria-label="TAC view">
+              <button class="on" data-tacview="list">Listing</button><button data-tacview="map">Source ↔ TAC</button>
+            </div>
+            <span class="toolbar-gap"></span>
+            <button class="btn ghost small" id="tacCopy" type="button">Copy</button>
+            <button class="btn ghost small" id="tacDownload" type="button">Download</button>
+          </div>
+          <div class="panel-body" id="tacBody"></div>
+        </div>
+
+        <div class="panel" role="tabpanel" data-panel="errors"><div class="panel-body" id="errorsBody"></div></div>
+
+        <div class="panel" role="tabpanel" data-panel="console">
+          <div class="panel-bar">
+            <span class="hint">Exactly what <code>python main.py</code> prints for this code</span>
+            <span class="toolbar-gap"></span>
+            <button class="btn ghost small" id="consoleCopy" type="button">Copy</button>
+          </div>
+          <div class="panel-body"><pre class="console" id="consoleOut"></pre></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <form method="dialog">
+      <h2 id="helpTitle">Keyboard shortcuts</h2>
+      <table class="keys">
+        <tr><td><kbd>Ctrl</kbd> <kbd>Enter</kbd></td><td>Compile</td></tr>
+        <tr><td><kbd>Ctrl</kbd> <kbd>O</kbd> / <kbd>Ctrl</kbd> <kbd>S</kbd></td><td>Open / save a .sl file</td></tr>
+        <tr><td><kbd>Alt</kbd> <kbd>1</kbd> … <kbd>8</kbd></td><td>Switch view</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Indent (in the editor)</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Previous / next parser step</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Play / pause the parser steps</td></tr>
+        <tr><td><kbd>Home</kbd> <kbd>End</kbd></td><td>First / last parser step</td></tr>
+        <tr><td><kbd>?</kbd></td><td>Show this list</td></tr>
+      </table>
+      <p class="muted">Tip: click a token, tree node, symbol, TAC line or error to highlight its line in the editor.</p>
+      <button class="btn primary" value="close">Got it</button>
+    </form>
+  </dialog>
+
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <div class="boot-card">
+      <svg class="brand-mark big" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="4"/><path d="M8 10h7M8 16h11M8 22h6M21 20l3 2-3 2"/></svg>
+      <h2>SmartLang Workbench</h2>
+      <p id="bootText">Connecting to the compiler…</p>
+      <div class="boot-bar"><span></span></div>
+      <div class="boot-help" id="bootHelp" hidden>
+        <p>The page could not reach the SmartLang compiler. Start it from the project folder:</p>
+        <pre>python main.py</pre>
+        <p class="muted">That opens this page at <code>http://127.0.0.1:8765/</code> with the compiler running on your own Python. No internet needed.</p>
+        <button class="btn primary" id="retryBtn" type="button">Try again</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

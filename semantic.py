@@ -333,14 +333,15 @@ def format_symbol_tables(scopes):
             out.append(f"{pad}  (no symbols)")
             out.append("")
             continue
-        out.append(f"{pad}  {'Name':<12}{'Kind':<11}{'Type':<7}{'Line':<6}Details")
-        out.append(f"{pad}  " + "-" * 50)
+        width = max(12, max(len(name) for name in scope.symbols) + 2)
+        out.append(f"{pad}  {'Name':<{width}}{'Kind':<11}{'Type':<7}{'Line':<6}Details")
+        out.append(f"{pad}  " + "-" * (width + 38))
         for sym in scope.symbols.values():
             details = ""
             if sym.kind == "function":
                 details = "params(" + ", ".join(sym.params) + ")"
             elif sym.tac_name != sym.name:
                 details = f"renamed to {sym.tac_name} in TAC"
-            out.append(f"{pad}  {sym.name:<12}{sym.kind:<11}{sym.dtype:<7}{sym.line:<6}{details}")
+            out.append(f"{pad}  {sym.name:<{width}}{sym.kind:<11}{sym.dtype:<7}{sym.line:<6}{details}")
         out.append("")
     return "\n".join(out)

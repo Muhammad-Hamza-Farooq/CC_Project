@@ -1,5 +1,5 @@
 // sample.sl - a SmartLang program that uses every feature of the language
-// run it with:  python main.py        (or)  python main.py sample.sl
+// compile it with:  python main.py sample.sl   (python main.py alone opens the web workbench)
 
 const int MAX_STUDENTS = 4;
 float bonus = 1.5;
